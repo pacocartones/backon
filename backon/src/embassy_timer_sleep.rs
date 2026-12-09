@@ -25,7 +25,7 @@ impl BlockingSleeper for EmbassySleeper {
 /// `Timer::after` and `block_for` panic when `now + dur` is past
 /// `Instant::MAX`, so such a delay waits until `Instant::MAX` instead.
 fn deadline(now: embassy_time::Instant, dur: Duration) -> embassy_time::Instant {
-    now.saturating_add(to_embassy_duration(dur))
+    now + to_embassy_duration(dur)
 }
 
 /// Converts through microseconds, as whole milliseconds turned any delay below
