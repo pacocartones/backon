@@ -31,10 +31,7 @@ fn to_embassy_duration(dur: Duration) -> embassy_time::Duration {
 /// `u128`: at high tick rates microseconds times the rate can overflow `u64`
 /// while the tick count still fits.
 fn micros_to_ticks(micros: u128, tick_hz: u64) -> u64 {
-    let ticks = micros
-        .saturating_mul(u128::from(tick_hz))
-        .div_ceil(1_000_000);
-    u64::try_from(ticks).unwrap_or(u64::MAX)
+    (micros as u64 * tick_hz).div_ceil(1_000_000)
 }
 
 #[cfg(all(test, not(target_family = "wasm")))]
