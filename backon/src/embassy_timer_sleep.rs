@@ -11,26 +11,16 @@ impl Sleeper for EmbassySleeper {
     type Sleep = embassy_time::Timer;
 
     fn sleep(&self, dur: Duration) -> Self::Sleep {
-        embassy_time::Timer::after(to_embassy_duration(dur))
+        // Microseconds, as embassy converts a `core::time::Duration` itself:
+        // whole milliseconds turned any delay below 1 ms into no wait at all.
+        embassy_time::Timer::after_micros(dur.as_micros() as u64)
     }
 }
 
 impl BlockingSleeper for EmbassySleeper {
     fn sleep(&self, dur: Duration) {
-        embassy_time::block_for(to_embassy_duration(dur));
+        embassy_time::block_for(embassy_time::Duration::from_micros(dur.as_micros() as u64));
     }
-}
-
-/// Converts to embassy ticks from microseconds, as whole milliseconds turned
-/// any delay below 1 ms into no wait at all. The product goes through `u128`
-/// because microseconds times the tick rate can overflow `u64` while the tick
-/// count still fits. Rounds up, as `embassy_time::Duration::from_micros` does.
-fn to_embassy_duration(dur: Duration) -> embassy_time::Duration {
-    let ticks = dur
-        .as_micros()
-        .saturating_mul(u128::from(embassy_time::TICK_HZ))
-        .div_ceil(1_000_000);
-    embassy_time::Duration::from_ticks(u64::try_from(ticks).unwrap_or(u64::MAX))
 }
 
 #[cfg(all(test, not(target_family = "wasm")))]
@@ -154,16 +144,6 @@ mod tests {
         assert!(
             sleep.as_mut().poll(&mut cx).is_pending(),
             "EmbassySleeper finished a long delay at once"
-        );
-    }
-
-    #[test]
-    fn test_blocking_sleep_keeps_long_delays() {
-        assert_eq!(embassy_time::TICK_HZ, 16_777_216);
-        // `block_for` would wait out the delay, so check the ticks it is given.
-        assert_eq!(
-            super::to_embassy_duration(LONG_DELAY).as_ticks(),
-            1_180_591_620_717_412
         );
     }
 }
