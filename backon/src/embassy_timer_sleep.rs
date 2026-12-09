@@ -27,6 +27,9 @@ impl BlockingSleeper for EmbassySleeper {
 mod tests {
     extern crate std;
 
+    use core::future::Future;
+    use core::pin::pin;
+    use core::task::{Context, Waker};
     use core::time::Duration;
     use std::sync::atomic::{AtomicUsize, Ordering};
     use std::time::Instant;
@@ -92,9 +95,9 @@ mod tests {
         );
     }
 
-    // Embassy counts time in ticks (1 µs with the `std` driver used here), so a
-    // delay shorter than a millisecond is still a delay. That driver reads the
-    // clock in whole ticks, so each wait may end up to one tick early.
+    // Embassy counts time in ticks, so a delay shorter than a millisecond is
+    // still a delay. The `std` driver used here reads the clock in whole
+    // microseconds, so each wait may end up to one microsecond early.
     const SUB_MILLI_DELAY: Duration = Duration::from_micros(900);
     const TICK: Duration = Duration::from_micros(1);
 
@@ -123,6 +126,24 @@ mod tests {
         assert!(
             started.elapsed() >= (SUB_MILLI_DELAY - TICK) * MAX_TIMES as u32,
             "EmbassySleeper returned before a sub-millisecond delay elapsed"
+        );
+    }
+
+    // At `tick-hz-16_777_216` this is 1_180_591_620_717_412 ticks, which fits in
+    // `u64`, but microseconds times the tick ratio does not.
+    const LONG_DELAY: Duration = Duration::from_micros(1 << 46);
+
+    #[test]
+    fn test_async_sleep_keeps_long_delays() {
+        assert_eq!(embassy_time::TICK_HZ, 16_777_216);
+        let mut sleep = pin!(Sleeper::sleep(&EmbassySleeper, LONG_DELAY));
+        let mut cx = Context::from_waker(Waker::noop());
+
+        // An embassy `Timer` always yields once before it checks its deadline.
+        assert!(sleep.as_mut().poll(&mut cx).is_pending());
+        assert!(
+            sleep.as_mut().poll(&mut cx).is_pending(),
+            "EmbassySleeper finished a long delay at once"
         );
     }
 }

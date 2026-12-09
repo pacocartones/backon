@@ -61,7 +61,10 @@ wasm-bindgen-test = "0.3"
 # provides the former, and generic-queue-64 avoids the executor timer queue hook
 # that a library test binary does not provide. Embedded users still choose their
 # own driver through their HAL, so neither stays in the library dependency.
-embassy-time = { version = "0.5", features = ["std", "generic-queue-64"] }
+# tick-hz-16_777_216 makes long delays overflow a microsecond-to-tick conversion
+# in u64, so the tests cover that range. The std driver still advances one tick
+# per microsecond, so host waits last longer than their nominal duration.
+embassy-time = { version = "0.5", features = ["std", "generic-queue-64", "tick-hz-16_777_216"] }
 sqlx = { version = "0.9.1", features = ["runtime-tokio", "sqlite"] }
 tokio = { version = "1", features = [
   "time",
