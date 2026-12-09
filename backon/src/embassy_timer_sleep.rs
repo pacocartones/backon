@@ -160,4 +160,13 @@ mod tests {
             1_180_591_620_717_412
         );
     }
+
+    #[test]
+    fn test_async_sleep_accepts_the_longest_delay() {
+        // Wait for a non-zero tick, so that `now + Duration::MAX` would overflow.
+        while embassy_time::Instant::now() == embassy_time::Instant::MIN {}
+
+        // Builds the timer without awaiting it.
+        let _timer = Sleeper::sleep(&EmbassySleeper, Duration::MAX);
+    }
 }
