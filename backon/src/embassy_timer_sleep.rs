@@ -31,7 +31,7 @@ fn deadline(now: embassy_time::Instant, dur: Duration) -> embassy_time::Instant 
 
 /// Embassy's integrated timer queue takes a timer at `Instant::MAX` for one
 /// that never expires and drops it without waking it.
-const LAST_SCHEDULABLE: embassy_time::Instant = embassy_time::Instant::from_ticks(u64::MAX - 1);
+const LAST_SCHEDULABLE: embassy_time::Instant = embassy_time::Instant::from_ticks(u64::MAX);
 
 /// Converts through microseconds, as whole milliseconds turned any delay below
 /// 1 ms into no wait at all.
