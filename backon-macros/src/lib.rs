@@ -526,7 +526,10 @@ fn build_with_context_chain(
         quote! {
             (|__backon_ctx: #context_ty| async move {
                 let #pattern = __backon_ctx;
-                let __backon_result = #body;
+                // The body runs in its own async block so that `?` and
+                // `return` leave the attempt, not the block that returns
+                // the context.
+                let __backon_result = async #body.await;
                 (#return_context, __backon_result)
             })
             .retry(__backon_builder)
@@ -535,7 +538,9 @@ fn build_with_context_chain(
         quote! {
             (|__backon_ctx: #context_ty| {
                 let #pattern = __backon_ctx;
-                let __backon_result = #body;
+                // The body runs in its own closure so that `?` and `return`
+                // leave the attempt, not the closure that returns the context.
+                let __backon_result = (|| #body)();
                 (#return_context, __backon_result)
             })
             .retry(__backon_builder)
