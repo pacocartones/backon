@@ -511,6 +511,19 @@ fn build_simple_chain(
     }))
 }
 
+/// Whether `body` contains a `?` or a `return` token, at any depth.
+///
+/// The scan is conservative: a `?` or `return` inside a nested closure or a
+/// macro call also counts.
+fn has_early_exit(body: &proc_macro2::TokenStream) -> bool {
+    body.clone().into_iter().any(|token| match token {
+        proc_macro2::TokenTree::Punct(punct) => punct.as_char() == '?',
+        proc_macro2::TokenTree::Ident(ident) => ident == "return",
+        proc_macro2::TokenTree::Group(group) => has_early_exit(&group.stream()),
+        proc_macro2::TokenTree::Literal(_) => false,
+    })
+}
+
 fn build_with_context_chain(
     config: &ChainConfig,
     body: proc_macro2::TokenStream,
@@ -522,25 +535,36 @@ fn build_with_context_chain(
     let context_ty = &context.ty;
     let pattern = &context.pattern;
 
+    // A body with `?` or `return` runs in its own async block or closure, so
+    // that the early exit leaves the attempt, not the code that returns the
+    // context. Any other body is pasted in as is: an inner block would borrow
+    // or move the context parameters.
+    let early_exit = has_early_exit(&body);
+
     let mut chain = if config.is_async {
+        let result = if early_exit {
+            quote!(async #body.await)
+        } else {
+            body
+        };
         quote! {
             (|__backon_ctx: #context_ty| async move {
                 let #pattern = __backon_ctx;
-                // The body runs in its own async block so that `?` and
-                // `return` leave the attempt, not the block that returns
-                // the context.
-                let __backon_result = async #body.await;
+                let __backon_result = #result;
                 (#return_context, __backon_result)
             })
             .retry(__backon_builder)
         }
     } else {
+        let result = if early_exit {
+            quote!((|| #body)())
+        } else {
+            body
+        };
         quote! {
             (|__backon_ctx: #context_ty| {
                 let #pattern = __backon_ctx;
-                // The body runs in its own closure so that `?` and `return`
-                // leave the attempt, not the closure that returns the context.
-                let __backon_result = (|| #body)();
+                let __backon_result = #result;
                 (#return_context, __backon_result)
             })
             .retry(__backon_builder)
