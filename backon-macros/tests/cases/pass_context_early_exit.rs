@@ -6,18 +6,12 @@ fn parse(value: &str) -> Result<u32, &'static str> {
 
 #[backon(context = true)]
 async fn attempt_async(value: String) -> Result<u32, &'static str> {
-    if value.is_empty() {
-        return Err("empty");
-    }
     let parsed = parse(&value)?;
     Ok(parsed)
 }
 
 #[backon(context = true)]
 fn attempt_blocking(value: String) -> Result<u32, &'static str> {
-    if value.is_empty() {
-        return Err("empty");
-    }
     let parsed = parse(&value)?;
     Ok(parsed)
 }
