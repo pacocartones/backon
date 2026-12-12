@@ -517,7 +517,7 @@ fn build_simple_chain(
 /// macro call also counts.
 fn has_early_exit(body: &proc_macro2::TokenStream) -> bool {
     body.clone().into_iter().any(|token| match token {
-        proc_macro2::TokenTree::Punct(punct) => punct.as_char() == '?',
+        proc_macro2::TokenTree::Punct(_) => false,
         proc_macro2::TokenTree::Ident(ident) => ident == "return",
         proc_macro2::TokenTree::Group(group) => has_early_exit(&group.stream()),
         proc_macro2::TokenTree::Literal(_) => false,
