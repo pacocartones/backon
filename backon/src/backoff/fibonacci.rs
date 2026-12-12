@@ -481,6 +481,26 @@ mod tests {
     }
 
     #[test]
+    fn test_fibonacci_min_delay_larger_than_max() {
+        const MAX_DELAY: Duration = Duration::from_millis(500);
+        const MIN_DELAY: Duration = Duration::from_secs(5);
+
+        let mut fib = FibonacciBuilder::new()
+            .with_max_times(2)
+            .with_max_delay(MAX_DELAY)
+            .with_min_delay(MIN_DELAY)
+            .build();
+
+        assert_eq!(
+            Some(MAX_DELAY),
+            fib.next(),
+            "Max delay should be greater than or equal to the next wait time"
+        );
+        assert_eq!(Some(MAX_DELAY), fib.next());
+        assert_eq!(None, fib.next());
+    }
+
+    #[test]
     fn test_fibonacci_no_max_delay() {
         let mut fib = FibonacciBuilder::default()
             .with_max_times(4)
