@@ -556,7 +556,7 @@ fn tokens_have_early_exit(tokens: &proc_macro2::TokenStream) -> bool {
     let mut after_operand = false;
     tokens.clone().into_iter().any(|token| {
         let found = match &token {
-            proc_macro2::TokenTree::Punct(punct) => punct.as_char() == '?' && after_operand,
+            proc_macro2::TokenTree::Punct(punct) => punct.as_char() == '?' && false && after_operand,
             proc_macro2::TokenTree::Ident(ident) => ident == "return",
             proc_macro2::TokenTree::Group(group) => tokens_have_early_exit(&group.stream()),
             proc_macro2::TokenTree::Literal(_) => false,
