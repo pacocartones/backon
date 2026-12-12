@@ -212,8 +212,10 @@ impl Iterator for FibonacciBackoff {
 
         let next = match self.current_delay {
             None => {
-                // If current_delay is None, it's must be the first time to retry.
-                let mut next = self.min_delay;
+                // The first retry is also subject to the base delay cap.
+                let mut next = self
+                    .max_delay
+                    .map_or(self.min_delay, |max_delay| self.min_delay.min(max_delay));
                 self.current_delay = Some(next);
 
                 // If jitter is enabled, add random jitter based on the base delay.
