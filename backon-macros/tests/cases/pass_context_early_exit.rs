@@ -22,7 +22,23 @@ fn attempt_blocking(value: String) -> Result<u32, &'static str> {
     Ok(parsed)
 }
 
+#[backon(context = true)]
+fn only_return(value: String) -> Result<u32, &'static str> {
+    if value.is_empty() {
+        return Err("empty");
+    }
+    Ok(1)
+}
+
+#[backon(context = true)]
+fn only_question_mark(value: String) -> Result<u32, &'static str> {
+    let parsed = parse(&value)?;
+    Ok(parsed)
+}
+
 fn main() {
     let _ = attempt_async("1".to_string());
     assert_eq!(attempt_blocking("1".to_string()), Ok(1));
+    assert_eq!(only_return("1".to_string()), Ok(1));
+    assert_eq!(only_question_mark("1".to_string()), Ok(1));
 }
