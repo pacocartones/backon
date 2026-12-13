@@ -4,6 +4,8 @@ fn trybuild_suite() {
     t.pass("tests/cases/pass_async.rs");
     t.pass("tests/cases/pass_sync.rs");
     t.pass("tests/cases/pass_context.rs");
+    t.pass("tests/cases/pass_labeled_early_exit.rs");
+    t.pass("tests/cases/pass_labeled_xuanwo.rs");
     t.pass("tests/cases/pass_method_self.rs");
     t.compile_fail("tests/cases/fail_adjust_blocking.rs");
     t.compile_fail("tests/cases/fail_adjust_context.rs");
