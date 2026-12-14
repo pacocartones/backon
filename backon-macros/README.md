@@ -27,7 +27,7 @@ backon-macros = "1"
 
 Annotate any free function or inherent method (taking `&self`) with `#[backon]`. The macro rewrites the body so it runs inside a retry loop using the `backon` primitives.
 
-```rust
+```rust,ignore
 use anyhow::Result;
 use backon::TokioSleeper;
 use backon_macros::backon;

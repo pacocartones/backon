@@ -593,3 +593,11 @@ fn build_with_context_chain(
         #tail
     }))
 }
+
+#[cfg(doctest)]
+#[doc = include_str!("../README.md")]
+struct ReadmeDoctests;
+
+#[cfg(doctest)]
+#[doc = include_str!("early_exit_check.md")]
+struct EarlyExitDoctests;
