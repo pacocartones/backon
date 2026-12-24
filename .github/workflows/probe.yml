@@ -5,34 +5,25 @@ on:
 permissions:
   contents: read
 jobs:
-  shapes:
+  msrv:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
         leg: [base, green]
-        toolchain: ["stable", "1.85", "nightly"]
+    env:
+      RUSTUP_TOOLCHAIN: "1.85"
+      CARGO_RESOLVER_INCOMPATIBLE_RUST_VERSIONS: fallback
     steps:
       - uses: actions/checkout@v7
-      - run: rustup toolchain install ${{ matrix.toolchain }} --profile minimal -c clippy
-      - name: shapes
-        run: |
-          cp ${{ matrix.leg }}-lib.rs backon-macros/src/lib.rs
-          export RUSTUP_TOOLCHAIN=${{ matrix.toolchain }}
-          rustc --version
-          for f in backon-macros/examples/p_*.rs; do
-            n=$(basename $f .rs)
-            if cargo run -q -p backon-macros --example $n > $n.log 2>&1; then r=PASS; else r=FAIL; fi
-            echo "SHAPE ${{ matrix.leg }} ${{ matrix.toolchain }} $n $r warnings=$(grep -c '^warning' $n.log)"
-            grep -A12 -E '^(error|warning)' $n.log | head -60 || true
-            touch $f
-            echo "CLIPPY $n $(cargo clippy -q -p backon-macros --example $n 2>&1 | grep -E '^(warning|error)' | sort | uniq -c | tr '\n' ';')"
-          done
-  readme:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
+      - run: rustup toolchain install 1.85 --profile minimal
       - run: |
-          printf '\n#[cfg(doctest)]\n#[doc = include_str!("../README.md")]\nstruct ReadmeDoctests;\n' >> backon-macros/src/lib.rs
-          (cd backon-macros && cargo add --dev anyhow tracing)
-          cargo test --doc -p backon-macros
+          cp ${{ matrix.leg }}-lib.rs backon-macros/src/lib.rs
+          rustc --version
+          cd msrv
+          for f in examples/p_*.rs; do
+            n=$(basename $f .rs)
+            if cargo run -q --example $n > $n.log 2>&1; then r=PASS; else r=FAIL; fi
+            echo "SHAPE ${{ matrix.leg }} msrv $n $r warnings=$(grep -c '^warning' $n.log)"
+            grep -E '^error' $n.log | sort -u | head -5 || true
+          done

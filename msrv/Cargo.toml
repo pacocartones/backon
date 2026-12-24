@@ -1,0 +1,10 @@
+[package]
+name = "msrv"
+version = "0.0.0"
+edition = "2021"
+rust-version = "1.85"
+[dependencies]
+backon = { path = "../backon" }
+backon-macros = { path = "../backon-macros" }
+tokio = { version = "1", features = ["rt", "macros", "time"] }
+[workspace]
