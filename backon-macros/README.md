@@ -28,25 +28,15 @@ backon-macros = "1"
 Annotate any free function or inherent method (taking `&self`) with `#[backon]`. The macro rewrites the body so it runs inside a retry loop using the `backon` primitives.
 
 ```rust
-use std::time::Duration;
-
 use anyhow::Result;
 use backon::TokioSleeper;
 use backon_macros::backon;
 
-fn is_temporary(err: &anyhow::Error) -> bool {
-    err.to_string() == "temporary"
-}
-
-fn log_retry(err: &anyhow::Error, dur: Duration) {
-    println!("retrying {err:?} after {dur:?}");
-}
-
 #[backon(
     backoff = backon::ExponentialBuilder::default,
-    sleep = TokioSleeper,
-    when = is_temporary,
-    notify = log_retry
+    sleep = TokioSleeper::sleep,
+    when = |e: &anyhow::Error| e.to_string() == "temporary",
+    notify = |err: &anyhow::Error, dur| tracing::warn!(?err, ?dur, "retrying")
 )]
 async fn fetch_data() -> Result<String> {
     Ok("value".to_string())
